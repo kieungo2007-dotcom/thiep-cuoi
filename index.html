@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiệp cưới</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Be+Vietnam+Pro:wght@300;500&display=swap" rel="stylesheet">
+<style>
+  :root { --nen:#fbf6f0; --chu:#4a3a36; --nhan:#a8434f; --the:#fff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--nen); color:var(--chu); font:300 16px/1.7 "Be Vietnam Pro",sans-serif; text-align:center; padding:24px 16px; }
+  main { max-width:520px; margin:auto; }
+  section { background:var(--the); border:1px solid #eaded3; border-radius:16px; padding:32px 20px; margin-bottom:16px; }
+  h1,h2 { font-family:"Dancing Script",cursive; color:var(--nhan); font-weight:600; line-height:1.3; }
+  h1 { font-size:3rem; } h2 { font-size:2rem; margin-bottom:12px; }
+  .dem { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .dem b { display:block; font-size:1.7rem; color:var(--nhan); font-weight:500; }
+  button,a.nut { display:inline-block; margin:8px 4px 0; padding:10px 20px; border:0; border-radius:99px; background:var(--nhan); color:#fff; font:500 .95rem "Be Vietnam Pro",sans-serif; text-decoration:none; cursor:pointer; }
+  input,select,textarea { width:100%; margin-bottom:10px; padding:10px; border:1px solid #d9c9bd; border-radius:8px; font:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <p>Trân trọng kính mời</p>
+    <p><strong id="khach">Quý khách</strong></p>
+    <p>đến dự lễ cưới của</p>
+    <h1><span id="chuRe"></span><br>&amp;<br><span id="coDau"></span></h1>
+  </section>
+
+  <section>
+    <h2>Thời gian &amp; địa điểm</h2>
+    <p id="ngay"></p>
+    <p id="amLich"></p>
+    <p><strong id="noi"></strong></p>
+    <p id="diaChi"></p>
+    <a class="nut" id="banDo" target="_blank" rel="noopener">Xem bản đồ</a>
+    <button id="luuLich" type="button">Lưu vào lịch</button>
+  </section>
+
+  <section>
+    <h2>Đếm ngược</h2>
+    <div class="dem" id="dem"></div>
+  </section>
+
+  <section>
+    <h2>Xác nhận tham dự</h2>
+    <form id="rsvp">
+      <input id="ten" placeholder="Tên của bạn" aria-label="Tên của bạn" required>
+      <select id="thamDu" aria-label="Tham dự">
+        <option>Mình sẽ tham dự</option>
+        <option>Rất tiếc, mình không đến được</option>
+      </select>
+      <textarea id="loiChuc" rows="3" placeholder="Lời chúc" aria-label="Lời chúc"></textarea>
+      <button>Sao chép tin nhắn</button>
+      <p id="ketQua" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<script>
+// ===== CHỈ CẦN SỬA PHẦN NÀY =====
+const CAU_HINH = {
+  chuRe: "Minh Anh",
+  coDau: "Thu Hà",
+  batDau: "2027-03-14T11:00:00+07:00",
+  thoiLuongGio: 3,
+  amLich: "(Nhằm ngày 7 tháng 2 năm Đinh Mùi)",
+  noi: "Tên nhà hàng tiệc cưới",
+  diaChi: "Số nhà, đường, phường, tỉnh/thành"
+};
+// =================================
+
+const $ = id => document.getElementById(id);
+const batDau = new Date(CAU_HINH.batDau);
+const tenCapDoi = `${CAU_HINH.chuRe} & ${CAU_HINH.coDau}`;
+
+document.title = `Thiệp cưới ${tenCapDoi}`;
+for (const k of ["chuRe", "coDau", "amLich", "noi", "diaChi"]) $(k).textContent = CAU_HINH[k];
+$("ngay").textContent = batDau.toLocaleString("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "numeric",
+  month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+});
+$("banDo").href = "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent(`${CAU_HINH.noi}, ${CAU_HINH.diaChi}`);
+
+// Tên khách lấy từ đường dẫn: index.html?khach=Anh+Nam
+const khach = new URLSearchParams(location.search).get("khach");
+if (khach) { $("khach").textContent = khach; $("ten").value = khach; }
+
+function demNguoc() {
+  const s = Math.max(0, Math.floor((batDau - Date.now()) / 1000));
+  const phan = [[Math.floor(s / 86400), "ngày"], [Math.floor(s / 3600) % 24, "giờ"],
+                [Math.floor(s / 60) % 60, "phút"], [s % 60, "giây"]];
+  $("dem").innerHTML = phan.map(([so, ten]) => `<div><b>${so}</b>${ten}</div>`).join("");
+}
+demNguoc();
+setInterval(demNguoc, 1000);
+
+$("luuLich").onclick = () => {
+  const gio = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const sach = t => t.replace(/([\\;,])/g, "\\$1");
+  const ketThuc = new Date(+batDau + CAU_HINH.thoiLuongGio * 3600000);
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//thiep-cuoi//VI", "BEGIN:VEVENT",
+    `UID:${+batDau}@thiep-cuoi`, `DTSTAMP:${gio(new Date())}`,
+    `DTSTART:${gio(batDau)}`, `DTEND:${gio(ketThuc)}`,
+    `SUMMARY:${sach("Lễ cưới " + tenCapDoi)}`,
+    `LOCATION:${sach(CAU_HINH.noi + ", " + CAU_HINH.diaChi)}`,
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "le-cuoi.ics";
+  a.click();
+};
+
+$("rsvp").onsubmit = async e => {
+  e.preventDefault();
+  const tin = `${$("ten").value}: ${$("thamDu").value}. ${$("loiChuc").value}`.trim();
+  try {
+    await navigator.clipboard.writeText(tin);
+    $("ketQua").textContent = "Đã sao chép. Bạn dán vào Zalo hoặc Messenger để gửi cho cô dâu chú rể nhé.";
+  } catch {
+    $("ketQua").textContent = "Hãy chép tin này để gửi: " + tin;
+  }
+};
+</script>
+</body>
+</html>
